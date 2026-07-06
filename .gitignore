@@ -49,3 +49,6 @@ aligned*.fasta
 
 # System files
 .DS_Store
+
+# Backup files
+*.bak*
