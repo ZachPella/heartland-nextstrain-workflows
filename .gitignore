@@ -1,0 +1,51 @@
+# Raw / sensitive data
+data/
+results/
+auspice/
+final_export*/
+cleanup*/
+root_check*/
+
+# Sequence and alignment files
+*.fasta
+*.fa
+*.fas
+*.fastq
+*.fastq.gz
+*.fq
+*.fq.gz
+*.aln
+*.vcf
+*.vcf.gz
+*.bam
+*.bai
+*.sam
+*.cram
+
+# Nextstrain / tree outputs
+*.json
+*.nwk
+*.tree
+*.trees
+*.nexus
+
+# Metadata / derived tables
+metadata.tsv
+metadata*.tsv
+sequence*.fasta
+aligned*.fasta
+*_missingness.tsv
+*_distance*.tsv
+*_diffs*.tsv
+*_outliers.tsv
+*.ids
+*.seq
+
+# Backups / logs
+*.bak*
+*.log
+*.out
+*.err
+
+# System files
+.DS_Store
