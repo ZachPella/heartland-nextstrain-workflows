@@ -1,3 +1,124 @@
+# CELL 1 — Install dependencies
+!pip install baltic -q
+# CELL 2 — Upload files for all three segments
+from google.colab import files
+
+SEGMENTS = {}
+
+for seg in ["S", "M", "L"]:
+    print(f"\nUpload {seg}_heartland.json from the auspice/ folder")
+    up_json = files.upload()
+    json_file = list(up_json.keys())[0]
+
+    print(f"Upload {seg} metadata TSV")
+    up_meta = files.upload()
+    meta_file = list(up_meta.keys())[0]
+
+    SEGMENTS[seg] = {
+        "json": json_file,
+        "metadata": meta_file,
+        "title": f"Heartland Virus — {seg} Segment Timetree",
+        "prefix": f"HRTV_{seg}_segment_timetree",
+    }
+
+print("\nFiles loaded:")
+for seg, paths in SEGMENTS.items():
+    print(seg, paths)
+# CELL 3 — Imports, helpers, and color maps
+import json
+import zipfile
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import matplotlib.patches as mpatches
+from google.colab import files as colab_files
+
+# Colors copied from your Nextstrain-style colors.tsv
+COUNTRY_COLORS = {
+    "USA": "#1f77b4",
+    "CHN": "#ff7f0e",
+}
+
+STATE_COLORS_FULL = {
+    "USA/Massachusetts": "#240046",
+    "USA/Rhode-Island": "#240046",
+    "USA/Maryland": "#5a189a",
+    "USA/Michigan": "#9d4edd",
+    "USA/Wisconsin": "#0d47a1",
+    "USA/Minnesota": "#2196f3",
+    "USA/Iowa": "#bbdefb",
+    "USA/South-Dakota": "#006400",
+    "USA/Nebraska": "#95d5b2",
+    "USA/Kansas": "#ffba08",
+    "USA/Oklahoma": "#f08080",
+    "USA/Tennessee": "#40916c",
+    "USA/South-Carolina": "#03071e",
+    "USA/Florida": "#6a040f",
+    "USA/North-Carolina": "#9d0208",
+    "USA/Virginia": "#d00000",
+    "USA/Alabama": "#e85d04",
+    "USA/Texas": "#f48c06",
+    "USA/Missouri": "#5a189a",
+    "USA/Georgia": "#e85d04",
+    "USA/New-York": "#2196f3",
+    "USA/Kentucky": "#9d0208",
+    "Other": "#808080",
+}
+
+DEFAULT_COLOR = STATE_COLORS_FULL["Other"]
+CI_COLOR = "#2ca02c"
+
+# For prettier labels on plotted tips / legends.
+def pretty_location(value):
+    value = str(value)
+    if value.startswith("USA/"):
+        return value.replace("USA/", "").replace("-", " ")
+    return value.replace("-", " ")
+
+# Handles metadata that may be tab-delimited or whitespace-delimited.
+def read_metadata(path):
+    try:
+        meta = pd.read_csv(path, sep="	")
+        if meta.shape[1] == 1:
+            meta = pd.read_csv(path, sep=r"\s+", engine="python")
+    except Exception:
+        meta = pd.read_csv(path, sep=r"\s+", engine="python")
+    return meta
+
+# Expected metadata columns are strain, date, country, state.
+def get_strain_column(meta):
+    for col in ["strain", "name", "accession", "id"]:
+        if col in meta.columns:
+            return col
+    return meta.columns[0]
+
+# Use the full Nextstrain-style state path when available, e.g. USA/Nebraska.
+def parse_location(row):
+    country = str(row.get("country", "")).strip()
+    state = str(row.get("state", "")).strip()
+
+    if state and state.lower() != "nan":
+        if state in STATE_COLORS_FULL:
+            return state
+        if country and "/" not in state:
+            candidate = f"{country}/{state}"
+            if candidate in STATE_COLORS_FULL:
+                return candidate
+        return state
+
+    if country in COUNTRY_COLORS:
+        return country
+
+    return "Other"
+
+# Optional display-name cleanup.
+NAME_REMAP = {
+    "NC_024495_NE": "UNMC024495",
+}
+
+print("Helpers and colors loaded.")
 # CELL 4 — Core plotting function
 # This version keeps the ORIGINAL CI behavior:
 #   - plot all confidence/date bars from 2009 onward
@@ -418,3 +539,17 @@ def plot_segment(seg, auspice_file, meta_file, title, prefix):
 
 
 print("Plotting function loaded.")
+
+outputs = {}
+
+for seg in ["S", "M", "L"]:
+    cfg = SEGMENTS[seg]
+    outputs[seg] = plot_segment(
+        seg=seg,
+        auspice_file=cfg["json"],
+        meta_file=cfg["metadata"],
+        title=cfg["title"],
+        prefix=cfg["prefix"],
+    )
+
+print("\nDone plotting all segments.")
